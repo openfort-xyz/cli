@@ -1,6 +1,53 @@
 import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { Errors } from 'incur'
 
+const ENV_KEY_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_'
+const ENV_VALUE_CHARS =
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~"'
+const MAX_ENV_KEY_LENGTH = 128
+const MAX_ENV_VALUE_LENGTH = 8192
+
+function validateFromAlphabet(
+  input: string,
+  alphabet: string,
+  label: string,
+  maxLength: number,
+): string {
+  if (input.length === 0 || input.length > maxLength) {
+    throw new Errors.IncurError({
+      code: 'INVALID_ENV_ENTRY',
+      message: `Invalid ${label}: must be between 1 and ${maxLength} characters.`,
+    })
+  }
+  const chars: string[] = []
+  for (let i = 0; i < input.length; i++) {
+    const idx = alphabet.indexOf(input.charAt(i))
+    if (idx === -1) {
+      throw new Errors.IncurError({
+        code: 'INVALID_ENV_ENTRY',
+        message: `Invalid ${label}: contains disallowed characters.`,
+      })
+    }
+    chars.push(alphabet.charAt(idx))
+  }
+  return chars.join('')
+}
+
+function sanitizeEnvKey(key: string): string {
+  const safeKey = validateFromAlphabet(key, ENV_KEY_CHARS, 'environment key', MAX_ENV_KEY_LENGTH)
+  if (!/^[A-Z]/.test(safeKey)) {
+    throw new Errors.IncurError({
+      code: 'INVALID_ENV_ENTRY',
+      message: 'Invalid environment key: must start with an uppercase ASCII letter.',
+    })
+  }
+  return safeKey
+}
+
+function sanitizeEnvValue(value: string): string {
+  return validateFromAlphabet(value, ENV_VALUE_CHARS, 'environment value', MAX_ENV_VALUE_LENGTH)
+}
+
 export function loadEnvFile(envPath: string): Map<string, string> {
   const entries = new Map<string, string>()
   if (!existsSync(envPath)) return entries
@@ -19,8 +66,11 @@ export function loadEnvFile(envPath: string): Map<string, string> {
 }
 
 export function writeEnvKey(envPath: string, key: string, value: string) {
+  const safeKey = sanitizeEnvKey(key)
+  const safeValue = sanitizeEnvValue(value)
+
   const entries = loadEnvFile(envPath)
-  entries.set(key, value)
+  entries.set(safeKey, safeValue)
 
   const lines: string[] = []
   for (const [k, v] of entries) {
