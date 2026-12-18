@@ -1,5 +1,6 @@
 overrides:
   axios: '>=1.20.0'
+  'cross-spawn@>=7.0.0 <7.1.1': '>=7.1.1 <8'
   esbuild: '>=0.28.1'
   follow-redirects: '>=1.16.2'
   'zod@<4.6.6': '4.6.7'
@@ -7,7 +8,8 @@ overrides:
   picomatch: '>=4.0.4'
   postcss: '>=8.5.18'
   read-yaml-file: '2.1.0'
-  ws: '>=8.20.1'
+  'semver@>=7.0.0 <7.8.6': '>=7.8.6 <8'
+  ws: '>=8.23.0'
   yaml: '>=2.8.3'
 
 minimumReleaseAge: 1440
